@@ -1,0 +1,85 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+
+<h2>Data Absensi</h2>
+
+<table border="1" id="table">
+  <tr>
+    <th>User</th>
+    <th>Tanggal</th>
+    <th>Jam</th>
+    <th>Foto</th>
+    <th>Lokasi</th>
+  </tr>
+</table>
+
+<script src="js/session-guard.js"></script>
+<script>
+/// ======================
+// ðŸ” SESSION CHECK
+// ======================
+const user = JSON.parse(localStorage.getItem("user"));
+
+if (!user) {
+  window.location.replace("index.html");
+}
+
+// ======================
+// ðŸš« BLOCK BACK
+// ======================
+history.pushState(null, null, location.href);
+window.onpopstate = function () {
+  history.go(1);
+};
+
+// ======================
+// USER INFO
+// ======================
+document.getElementById("name").innerText = user.name;
+
+// ======================
+// LOGOUT
+// ======================
+function logout() {
+  if (typeof window.appLogout === "function") {
+    window.appLogout();
+    return;
+  }
+  localStorage.removeItem("user");
+  window.location.replace("index.html");
+}
+
+fetch("/presence")
+.then(res => res.json())
+.then(data => {
+  let table = document.getElementById("table");
+
+  data.forEach(row => {
+    let tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${row.user_id}</td>
+      <td>${row.date}</td>
+      <td>${row.time}</td>
+      <td><img src="/uploads/${row.photo}" width="100"></td>
+      <td>
+        <a href="https://www.google.com/maps?q=${row.latitude},${row.longitude}" target="_blank">
+          Lihat
+        </a>
+      </td>
+    `;
+
+    table.appendChild(tr);
+  });
+});
+</script>
+
+</body>
+</html>

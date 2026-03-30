@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<div class="card">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h3>AC Presensi</h3>
+    <p>Silakan Login</p>
+  </div>
+
+  <!-- AVATAR -->
+  <div class="profile" style="justify-content:center;">
+    <div class="avatar">👤</div>
+  </div>
+
+  <!-- FORM -->
+  <input class="input" id="id" placeholder="NIP"><br><br>
+  <input class="input" id="pass" type="password" placeholder="Password"><br>
+
+  <!-- BUTTON -->
+  <button class="btn" onclick="login()">Login</button>
+
+  <!-- STATUS -->
+  <p id="msg" class="status"></p>
+
+</div>
+
+<script>
+// ======================
+// LOGIN FUNCTION
+// ======================
+function login(){
+
+  const idVal = document.getElementById("id").value.trim();
+  const passVal = document.getElementById("pass").value.trim();
+  const msg = document.getElementById("msg");
+
+  msg.innerText = "⏳ Memproses...";
+  msg.style.color = "black";
+
+  fetch("/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      id_number: idVal,
+      password: passVal
+    })
+  })
+  .then(r=>r.json())
+  .then(d=>{
+
+    if(!d.user){
+      msg.innerText=`❌ ${d.message || "ID atau Password salah"}`;
+      msg.style.color="red";
+      return;
+    }
+
+    msg.innerText="✅ Login berhasil";
+    msg.style.color="green";
+
+    localStorage.setItem("user",JSON.stringify(d.user));
+
+    setTimeout(()=>{
+      window.location="menu.html";
+    },1000);
+
+  })
+  .catch(()=>{
+    msg.innerText="❌ Server error";
+    msg.style.color="red";
+  });
+}
+
+// ENTER SUPPORT
+document.addEventListener("keydown", function(e){
+  if(e.key==="Enter") login();
+});
+</script>
+
+</body>
+</html>
+

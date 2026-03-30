@@ -1,0 +1,334 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Presence</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.card.profile-page { max-width: 980px; text-align: left; }
+.row-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.summary-grid { display: grid; grid-template-columns: 170px 1fr; gap: 8px; font-size: 14px; margin-bottom: 10px; }
+.salary-box { margin-top: 10px; background: #f1f3f4; border-radius: 10px; padding: 10px; }
+.salary-line { margin-bottom: 8px; font-size: 14px; }
+.formula { font-size: 13px; color: #444; margin-bottom: 8px; }
+.table-wrap { margin-top: 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { border-bottom: 1px solid #e8eaed; padding: 8px 6px; text-align: left; }
+th { background: #f8f9fa; }
+.status { margin-top: 8px; }
+@media (max-width: 720px) {
+  .row-filters { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: 130px 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="card profile-page">
+  <div class="top">
+    <button class="back-btn" onclick="backToMenu()">&larr; Back</button>
+  </div>
+
+  <h3>Team Presence</h3>
+
+  <div class="row-filters">
+    <div>
+      <div class="section-title">Pilih Team Member</div>
+      <select id="memberSelect" class="input"></select>
+    </div>
+    <div>
+      <div class="section-title">Pilih Area</div>
+      <select id="areaSelect" class="input"></select>
+    </div>
+  </div>
+
+  <div class="row-filters">
+    <div></div>
+    <div>
+      <div class="section-title">Pilih periode</div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <select id="periodMonth" class="input"></select>
+        <div id="periodYear"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div>Total Hari Periode</div><div id="sumTotalHari">0</div>
+    <div>Kehadiran</div><div id="sumKehadiran">0</div>
+    <div>Cuti</div><div id="sumCuti">0</div>
+    <div>Sisa Cuti Tahunan</div><div id="sumSisaCuti">12</div>
+    <div>Izin</div><div id="sumIzin">0</div>
+    <div>Sakit</div><div id="sumSakit">0</div>
+    <div>Libur</div><div id="sumLibur">0</div>
+    <div>Alpha</div><div id="sumAlpha">0</div>
+    <div>Lembur (Hari)</div><div id="sumLemburHari">0</div>
+    <div>Lembur (Jam)</div><div id="sumLemburJam">0</div>
+  </div>
+
+  <div class="salary-box">
+    <div class="salary-line">Base Salary: <strong id="baseSalaryText">Rp0</strong></div>
+    <div class="formula" id="formulaText"></div>
+    <div class="salary-line">Perkiraan Salary: <strong id="estimatedSalaryText">Rp0</strong></div>
+  </div>
+
+  <div class="section-title">Detil kehadiran</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tgl</th>
+          <th>Hari</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody id="detailBody"></tbody>
+    </table>
+  </div>
+
+  <p class="status" id="statusText"></p>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const loginUser = JSON.parse(localStorage.getItem("user"));
+if (!loginUser) window.location.replace("index.html");
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const now = new Date();
+const selectedYear = now.getFullYear();
+let selectedMonth = now.getMonth() + 1;
+
+const memberSelect = document.getElementById("memberSelect");
+const monthSelect = document.getElementById("periodMonth");
+const areaSelect = document.getElementById("areaSelect");
+const periodYear = document.getElementById("periodYear");
+const statusText = document.getElementById("statusText");
+const detailBody = document.getElementById("detailBody");
+
+let members = [];
+let currentMember = null;
+let areas = [];
+let selectedArea = "all";
+
+periodYear.innerText = String(selectedYear);
+
+monthNames.forEach((name, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx + 1;
+  opt.textContent = name;
+  if ((idx + 1) === selectedMonth) opt.selected = true;
+  monthSelect.appendChild(opt);
+});
+
+monthSelect.addEventListener("change", () => {
+  selectedMonth = Number(monthSelect.value || (now.getMonth() + 1));
+  loadMemberData();
+});
+
+areaSelect.addEventListener("change", async () => {
+  selectedArea = String(areaSelect.value || "all");
+  await loadMembers();
+  await loadMemberData();
+});
+
+memberSelect.addEventListener("change", () => {
+  const selectedId = String(memberSelect.value || "");
+  currentMember = members.find((m) => String(m.id_user) === selectedId) || null;
+  loadMemberData();
+});
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(Number(value || 0));
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(Number(value || 0));
+}
+
+function formatDateLabel(isoDate) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+  const day = d.getDate();
+  return `${day}-${monthNames[d.getMonth()]}-${d.getFullYear()}`;
+}
+
+function formatTimeLabel(value) {
+  if (!value) return "-";
+  const raw = String(value).trim();
+  const match = raw.match(/(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (match) return `${match[1]}:${match[2]}:${match[3] || "00"}`;
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime())) return d.toLocaleTimeString("en-GB", { hour12: false });
+  return raw;
+}
+
+function setSummary(summary, detail, leave) {
+  const kehadiran = Number(summary.kehadiran || 0);
+  const cuti = Number(summary.cuti || 0);
+  const izin = Number(summary.izin || 0);
+  const sakit = Number(summary.sakit || 0);
+  const libur = Number(summary.libur || 0);
+  const alpha = Number(summary.alpha || 0);
+  const lemburHari = Number(summary.lembur_hari || 0);
+  const lemburJam = Number(summary.lembur_jam || 0);
+  const leaveRemainingRaw = Number(leave && leave.remaining_days);
+  const leaveRemaining = Number.isFinite(leaveRemainingRaw)
+    ? Math.max(0, leaveRemainingRaw)
+    : Math.max(0, 12 - cuti);
+
+  document.getElementById("sumTotalHari").innerText = String(detail.length || 0);
+  document.getElementById("sumKehadiran").innerText = String(kehadiran);
+  document.getElementById("sumCuti").innerText = String(cuti);
+  document.getElementById("sumSisaCuti").innerText = String(leaveRemaining);
+  document.getElementById("sumIzin").innerText = String(izin);
+  document.getElementById("sumSakit").innerText = String(sakit);
+  document.getElementById("sumLibur").innerText = String(libur);
+  document.getElementById("sumAlpha").innerText = String(alpha);
+  document.getElementById("sumLemburHari").innerText = String(lemburHari);
+  document.getElementById("sumLemburJam").innerText = formatNumber(lemburJam);
+}
+
+function renderDetail(detail) {
+  detailBody.innerHTML = "";
+  if (!detail.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td colspan='5'>Belum ada data pada periode ini</td>";
+    detailBody.appendChild(tr);
+    return;
+  }
+
+  detail.forEach((item) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${formatDateLabel(item.date)}</td>
+      <td>${item.day || "-"}</td>
+      <td>${formatTimeLabel(item.check_in_time)}</td>
+      <td>${formatTimeLabel(item.check_out_time)}</td>
+      <td>${item.status || "-"}</td>
+    `;
+    detailBody.appendChild(tr);
+  });
+}
+
+async function loadMembers() {
+  statusText.innerText = "Memuat team member...";
+  const res = await fetch(`/team/presence/users?actor_id=${encodeURIComponent(loginUser.id)}&area_id=${encodeURIComponent(selectedArea)}`);
+  if (!res.ok) throw new Error("Gagal memuat team member");
+  members = await res.json();
+
+  memberSelect.innerHTML = "";
+  if (!members.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Tidak ada member dalam scope";
+    memberSelect.appendChild(opt);
+    currentMember = null;
+    return;
+  }
+
+  members.forEach((m, idx) => {
+    const opt = document.createElement("option");
+    opt.value = m.id_user;
+    opt.textContent = `${m.name} (${m.NIP})`;
+    if (idx === 0) opt.selected = true;
+    memberSelect.appendChild(opt);
+  });
+
+  currentMember = members[0];
+}
+
+async function loadAreas() {
+  const res = await fetch("/areas");
+  if (!res.ok) throw new Error("Gagal memuat area");
+  areas = await res.json();
+  areaSelect.innerHTML = "";
+
+  const allOpt = document.createElement("option");
+  allOpt.value = "all";
+  allOpt.textContent = "All Area";
+  areaSelect.appendChild(allOpt);
+
+  (areas || []).forEach((a) => {
+    const opt = document.createElement("option");
+    opt.value = a.id_area;
+    opt.textContent = a.area_name;
+    areaSelect.appendChild(opt);
+  });
+  areaSelect.value = selectedArea;
+}
+
+async function loadMemberData() {
+  if (!currentMember) {
+    setSummary({}, [], {});
+    renderDetail([]);
+    document.getElementById("baseSalaryText").innerText = formatCurrency(0);
+    document.getElementById("estimatedSalaryText").innerText = formatCurrency(0);
+    document.getElementById("formulaText").innerText = "";
+    statusText.innerText = "Tidak ada member pada scope Anda";
+    return;
+  }
+
+  statusText.innerText = "Memuat data kehadiran team...";
+  const idRef = encodeURIComponent(currentMember.id_user);
+  const profileUrl = `/team/presence/${idRef}?actor_id=${encodeURIComponent(loginUser.id)}&month=${selectedMonth}&year=${selectedYear}&area_id=${encodeURIComponent(selectedArea)}`;
+  const payrollUrl = `/payroll/${idRef}?month=${selectedMonth}&year=${selectedYear}`;
+
+  try {
+    const [profileRes, payrollRes] = await Promise.all([fetch(profileUrl), fetch(payrollUrl)]);
+    if (!profileRes.ok) {
+      const d = await profileRes.json().catch(() => ({}));
+      throw new Error(d.message || "Gagal memuat team presence");
+    }
+
+    const profileData = await profileRes.json();
+    const payrollData = payrollRes.ok ? await payrollRes.json() : null;
+
+    const userData = profileData.user || {};
+    const summary = profileData.summary || {};
+    const leave = profileData.leave || {};
+    const detail = Array.isArray(profileData.detail) ? profileData.detail : [];
+
+    setSummary(summary, detail, leave);
+    renderDetail(detail);
+
+    const payroll = payrollData && payrollData.payroll ? payrollData.payroll : null;
+    const baseSalaryUsed = Number((payroll && payroll.base_salary_used) || userData.base_salary || 0);
+    document.getElementById("baseSalaryText").innerText = formatCurrency(baseSalaryUsed);
+
+    if (payroll) {
+      document.getElementById("estimatedSalaryText").innerText = formatCurrency(payroll.gross_salary || 0);
+      document.getElementById("formulaText").innerText = `Sumber payroll DB (${selectedMonth}/${selectedYear}) untuk ${userData.name || currentMember.name}`;
+    } else {
+      document.getElementById("estimatedSalaryText").innerText = formatCurrency(0);
+      document.getElementById("formulaText").innerText = "Payroll periode ini belum tersedia di DB.";
+    }
+
+    statusText.innerText = "";
+  } catch (e) {
+    statusText.innerText = e.message || "Gagal memuat data";
+  }
+}
+
+function backToMenu() {
+  window.location.href = "menu.html";
+}
+
+(async function init() {
+  try {
+    await loadAreas();
+    await loadMembers();
+    await loadMemberData();
+  } catch (e) {
+    statusText.innerText = e.message || "Gagal inisialisasi";
+  }
+})();
+</script>
+</body>
+</html>

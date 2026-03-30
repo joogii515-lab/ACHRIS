@@ -1,0 +1,587 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu Set Shift</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  :root {
+    --blue: #466fbc;
+    --blue-dark: #31579e;
+    --panel: #f2f4f8;
+    --line: #5c82c8;
+  }
+
+  body {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .frame {
+    width: min(1100px, 100%);
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    background: #f6f7fa;
+    padding: 10px 12px 14px;
+  }
+
+  .title {
+    text-align: center;
+    color: var(--blue-dark);
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .top {
+    margin-bottom: 10px;
+  }
+
+  .head-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+  }
+
+  .label-box,
+  .value-box {
+    background: #fff;
+    color: var(--blue-dark);
+    min-height: 34px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .label-box {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .value-box select,
+  .value-box input {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: var(--blue-dark);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .value-box select option {
+    color: #000;
+  }
+
+  .table-shell {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .table-wrap {
+    max-height: 355px;
+    overflow: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  th, td {
+    border-bottom: 1px solid #e8eaed;
+    padding: 8px 6px;
+    text-align: left;
+  }
+
+  th {
+    background: var(--blue);
+    color: #fff;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+  }
+
+  td {
+    color: var(--blue-dark);
+    background: #fff;
+  }
+
+  td.col-no,
+  td.col-time,
+  td.col-action {
+    text-align: center;
+  }
+
+  .action-wrap {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .edit-btn {
+    border: none;
+    background: #f1f3f4;
+    border-radius: 999px;
+    padding: 4px 8px;
+    cursor: pointer;
+    color: #202124;
+    min-width: 36px;
+  }
+
+  .edit-btn:hover {
+    background: #e8eaed;
+  }
+
+  .delete-btn {
+    border: none;
+    background: #fce8e6;
+    border-radius: 999px;
+    padding: 4px 8px;
+    cursor: pointer;
+    color: #d93025;
+    min-width: 36px;
+  }
+
+  .delete-btn:hover {
+    background: #fad2cf;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr auto;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-inline {
+    background: var(--blue);
+    color: #fff;
+    border: 0;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+
+  .edit-state {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #b06000;
+    min-height: 18px;
+  }
+
+  #msg {
+    margin-top: 6px;
+    color: #31579e;
+    font-size: 13px;
+    min-height: 18px;
+  }
+
+  @media (max-width: 900px) {
+    .head-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .row {
+      grid-template-columns: 1fr;
+    }
+
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="top">
+      <button class="back-btn" onclick="goBack()">&larr; Back</button>
+    </div>
+
+    <h3 class="title">Menu Set Shift</h3>
+
+    <div class="head-grid">
+      <div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="label-box">Divisi :</div>
+          <div class="value-box">
+            <select id="divisionFilter"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label-box">Area :</div>
+          <div class="value-box">
+            <select id="areaFilter"></select>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="row">
+          <div class="label-box">Tanggal</div>
+          <div class="value-box"><input type="date" id="shiftDate"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-shell">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px;">No</th>
+              <th>Nama Shift</th>
+              <th style="width:120px;">Start</th>
+              <th style="width:120px;">End</th>
+              <th style="width:140px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="shiftTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="form-grid">
+        <div class="value-box">
+          <input id="staffInput" list="staffSuggestions" placeholder="Ketik nama staff...">
+          <datalist id="staffSuggestions"></datalist>
+        </div>
+
+        <div class="value-box" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <select id="startHour"></select>
+          <select id="startMinute"></select>
+        </div>
+
+        <div class="value-box" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <select id="endHour"></select>
+          <select id="endMinute"></select>
+        </div>
+
+        <button class="btn-inline" id="saveBtn" onclick="saveShift()">Simpan</button>
+      </div>
+
+      <div class="edit-state" id="editState"></div>
+      <div id="msg"></div>
+    </div>
+
+    <button class="btn-inline" onclick="goTeamwork()">Teamwork</button>
+  </div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const userLogin = JSON.parse(localStorage.getItem("user"));
+if (!userLogin) {
+  window.location.replace("index.html");
+}
+
+const divisionFilter = document.getElementById("divisionFilter");
+const areaFilter = document.getElementById("areaFilter");
+const shiftDate = document.getElementById("shiftDate");
+const shiftTableBody = document.getElementById("shiftTableBody");
+const staffInput = document.getElementById("staffInput");
+const staffSuggestions = document.getElementById("staffSuggestions");
+const startHour = document.getElementById("startHour");
+const startMinute = document.getElementById("startMinute");
+const endHour = document.getElementById("endHour");
+const endMinute = document.getElementById("endMinute");
+const msg = document.getElementById("msg");
+const editState = document.getElementById("editState");
+const saveBtn = document.getElementById("saveBtn");
+
+let users = [];
+let shifts = [];
+let teams = [];
+let areas = [];
+let suggestedUsers = [];
+let editingShiftId = null;
+
+function getJakartaToday() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+
+  const map = Object.fromEntries(parts.filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+function fillDropdown(selectEl, labelAll, items) {
+  selectEl.innerHTML = `<option value="all">${labelAll}</option>`;
+  items.forEach((item) => {
+    selectEl.innerHTML += `<option value="${item.value}">${item.label}</option>`;
+  });
+}
+
+function fillTime() {
+  for (let i = 0; i < 24; i++) {
+    const v = String(i).padStart(2, "0");
+    startHour.innerHTML += `<option value="${v}">${v}</option>`;
+    endHour.innerHTML += `<option value="${v}">${v}</option>`;
+  }
+
+  ["00", "15", "30", "45"].forEach((v) => {
+    startMinute.innerHTML += `<option value="${v}">${v}</option>`;
+    endMinute.innerHTML += `<option value="${v}">${v}</option>`;
+  });
+
+  startHour.value = "08";
+  startMinute.value = "00";
+  endHour.value = "17";
+  endMinute.value = "00";
+}
+
+function roleLabel(role) {
+  if (!role) return "-";
+  const key = String(role).toLowerCase();
+  if (key === "leader") return "Leader";
+  if (key === "staff") return "Staff";
+  return role;
+}
+
+function renderUserSuggestions() {
+  const selectedDivision = divisionFilter.value;
+  const selectedArea = areaFilter.value;
+  suggestedUsers = users.filter((u) => {
+    const divisionOk = selectedDivision === "all" || String(u.id_team || "") === String(selectedDivision);
+    const areaOk = selectedArea === "all" || String(u.id_area || "") === String(selectedArea);
+    return divisionOk && areaOk;
+  });
+
+  staffSuggestions.innerHTML = suggestedUsers.map((u) => {
+    const nip = u.id_number ? ` (NIP: ${u.id_number})` : "";
+    return `<option value="${escapeHtml(u.name)}" label="${escapeHtml(`${u.name}${nip}`)}"></option>`;
+  }).join("");
+
+  const current = getSelectedUserFromInput();
+  if (!current && staffInput.value && suggestedUsers.length) {
+    staffInput.value = "";
+  }
+}
+
+function getSelectedUserFromInput() {
+  const typed = String(staffInput.value || "").trim().toLowerCase();
+  if (!typed) return null;
+  return suggestedUsers.find((u) => String(u.name || "").trim().toLowerCase() === typed) || null;
+}
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderTable() {
+  const selectedDivision = divisionFilter.value;
+  const selectedArea = areaFilter.value;
+
+  const filtered = shifts.filter((s) => {
+    const u = users.find((x) => String(x.id) === String(s.user_id));
+    if (!u) return selectedDivision === "all" && selectedArea === "all";
+    const divisionOk = selectedDivision === "all" || String(u.id_team || "") === String(selectedDivision);
+    const areaOk = selectedArea === "all" || String(u.id_area || "") === String(selectedArea);
+    return divisionOk && areaOk;
+  });
+
+  let no = 1;
+  shiftTableBody.innerHTML = filtered.length
+    ? filtered.map((s) => {
+        const rowStart = String(s.shift_start || "").slice(0, 5);
+        const rowEnd = String(s.shift_end || "").slice(0, 5);
+
+        return `<tr>
+          <td class="col-no">${no++}</td>
+          <td>${escapeHtml(s.name || "-")}</td>
+          <td class="col-time">${escapeHtml(rowStart)}</td>
+          <td class="col-time">${escapeHtml(rowEnd)}</td>
+          <td class="col-action">
+            <div class="action-wrap">
+              <button class="edit-btn" title="Edit" onclick="prefillEdit(${JSON.stringify(String(s.id))}, ${JSON.stringify(String(s.user_id))}, ${JSON.stringify(String(rowStart))}, ${JSON.stringify(String(rowEnd))})">&#9998;</button>
+              <button class="delete-btn" title="Hapus" onclick="deleteShift(${JSON.stringify(String(s.id))})">&#10006;</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("")
+    : "<tr><td colspan='5' style='text-align:center;'>Belum ada shift pada tanggal ini</td></tr>";
+}
+
+function prefillEdit(shiftId, userId, start, end) {
+  const selectedUser = users.find((u) => String(u.id) === String(userId));
+  if (selectedUser) {
+    staffInput.value = selectedUser.name;
+  }
+
+  const [sh = "08", sm = "00"] = String(start || "08:00").split(":");
+  const [eh = "17", em = "00"] = String(end || "17:00").split(":");
+
+  startHour.value = sh;
+  startMinute.value = sm;
+  endHour.value = eh;
+  endMinute.value = em;
+
+  editingShiftId = String(shiftId);
+  saveBtn.textContent = "Update";
+  editState.textContent = `Mode edit aktif (ID Shift: ${editingShiftId})`;
+  msg.textContent = "Ubah data lalu klik Update";
+}
+
+function resetEditState() {
+  editingShiftId = null;
+  saveBtn.textContent = "Simpan";
+  editState.textContent = "";
+}
+
+async function loadUsers() {
+  const res = await fetch("/users");
+  const data = await res.json();
+  users = Array.isArray(data) ? data : [];
+  renderUserSuggestions();
+}
+
+async function loadMasters() {
+  const [teamsRes, areasRes] = await Promise.all([
+    fetch("/teams"),
+    fetch("/areas")
+  ]);
+
+  const teamsData = await teamsRes.json();
+  const areasData = await areasRes.json();
+
+  teams = Array.isArray(teamsData) ? teamsData : [];
+  areas = Array.isArray(areasData) ? areasData : [];
+}
+
+async function loadShifts() {
+  const res = await fetch(`/shift/${shiftDate.value}`);
+  const data = await res.json();
+  shifts = Array.isArray(data) ? data : [];
+  renderTable();
+}
+
+async function saveShift() {
+  const selectedUser = getSelectedUserFromInput();
+  if (!selectedUser) {
+    msg.textContent = "Ketik nama staff lalu pilih dari rekomendasi yang muncul.";
+    return;
+  }
+
+  const payload = {
+    user_id: String(selectedUser.id),
+    shift_date: shiftDate.value,
+    shift_start: `${startHour.value}:${startMinute.value}:00`,
+    shift_end: `${endHour.value}:${endMinute.value}:00`,
+    leader_id: userLogin.id
+  };
+
+  const isEdit = Boolean(editingShiftId);
+  const url = isEdit ? `/shift/${editingShiftId}` : "/shift";
+  const method = isEdit ? "PUT" : "POST";
+
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    msg.textContent = isEdit ? "Gagal update shift" : "Gagal menyimpan shift";
+    return;
+  }
+
+  msg.textContent = isEdit ? "Shift berhasil diupdate" : "Shift berhasil disimpan";
+  resetEditState();
+  await loadShifts();
+}
+
+async function deleteShift(shiftId) {
+  const ok = window.confirm("Hapus data shift ini?");
+  if (!ok) return;
+
+  const res = await fetch(`/shift/${shiftId}`, { method: "DELETE" });
+  if (!res.ok) {
+    msg.textContent = "Gagal menghapus shift";
+    return;
+  }
+
+  if (String(editingShiftId || "") === String(shiftId || "")) {
+    resetEditState();
+  }
+
+  msg.textContent = "Shift berhasil dihapus";
+  await loadShifts();
+}
+
+function goBack() {
+  window.location = "menu.html";
+}
+
+function goTeamwork() {
+  window.location.href = "teamwork.html";
+}
+
+divisionFilter.addEventListener("change", () => {
+  renderUserSuggestions();
+  renderTable();
+  resetEditState();
+});
+
+areaFilter.addEventListener("change", () => {
+  renderUserSuggestions();
+  renderTable();
+});
+shiftDate.addEventListener("change", async () => {
+  resetEditState();
+  await loadShifts();
+});
+
+staffInput.addEventListener("input", () => {
+  msg.textContent = "";
+});
+
+async function init() {
+  await loadMasters();
+  fillDropdown(
+    divisionFilter,
+    "Dropdown Divisi",
+    teams.map((t) => ({ value: t.id_team, label: t.team_name }))
+  );
+  fillDropdown(
+    areaFilter,
+    "Dropdown Area",
+    areas.map((a) => ({ value: a.id_area, label: a.area_name }))
+  );
+  fillTime();
+  shiftDate.value = getJakartaToday();
+
+  await loadUsers();
+  await loadShifts();
+}
+
+init().catch((err) => {
+  console.error(err);
+  msg.textContent = "Gagal memuat halaman shift";
+});
+</script>
+</body>
+</html>
+

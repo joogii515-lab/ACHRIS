@@ -1,0 +1,588 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Permission Leave</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.card.page {
+  max-width: 980px;
+  text-align: left;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+
+.period-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.summary-table,
+.list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.summary-table th,
+.summary-table td,
+.list-table th,
+.list-table td {
+  border-bottom: 1px solid #e8eaed;
+  padding: 8px 6px;
+  text-align: left;
+}
+
+.summary-table th,
+.list-table th {
+  background: #f8f9fa;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+.inline-note {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: #b06000;
+  min-height: 18px;
+}
+
+.approved { color: #1a73e8; font-weight: 600; }
+.rejected { color: #d93025; font-weight: 600; }
+.pending { color: #b06000; font-weight: 600; }
+
+.edit-btn {
+  border: none;
+  background: #f1f3f4;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-card {
+  background: #fff;
+  width: 100%;
+  max-width: 560px;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-danger {
+  margin-top: 10px;
+  padding: 10px;
+  width: 100%;
+  border: none;
+  border-radius: 20px;
+  background: #d93025;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-danger:active {
+  transform: translateY(1px) scale(0.99);
+  opacity: 0.92;
+}
+</style>
+</head>
+<body>
+<div class="card page">
+  <div class="top">
+    <button class="back-btn" onclick="goBack()">&larr; Back</button>
+  </div>
+
+  <h3>Pengajuan Permission Leave</h3>
+
+  <div class="profile-head">
+    <div class="avatar" id="avatar">U</div>
+    <div>
+      <div id="nameText">-</div>
+      <div id="jabatanText">-</div>
+    </div>
+  </div>
+
+  <div class="section-title">Pilih periode</div>
+  <div class="period-wrap">
+    <select id="periodMonth" class="input"></select>
+    <div id="periodYear"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Cuti</th>
+          <th>Izin</th>
+          <th>Sakit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Diajukan</td>
+          <td id="sumAppliedCuti">0</td>
+          <td id="sumAppliedIzin">0</td>
+          <td id="sumAppliedSakit">0</td>
+        </tr>
+        <tr>
+          <td>Disetujui</td>
+          <td id="sumApprovedCuti">0</td>
+          <td id="sumApprovedIzin">0</td>
+          <td id="sumApprovedSakit">0</td>
+        </tr>
+        <tr>
+          <td>Ditolak</td>
+          <td id="sumRejectedCuti">0</td>
+          <td id="sumRejectedIzin">0</td>
+          <td id="sumRejectedSakit">0</td>
+        </tr>
+        <tr>
+          <td>Menunggu</td>
+          <td id="sumPendingCuti">0</td>
+          <td id="sumPendingIzin">0</td>
+          <td id="sumPendingSakit">0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap">
+    <table class="list-table">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Tipe</th>
+          <th>Deskripsi</th>
+          <th>Start</th>
+          <th>End</th>
+          <th>Durasi</th>
+          <th>Lampiran</th>
+          <th>Persetujuan</th>
+          <th>Edit</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div id="tableNote" class="inline-note"></div>
+
+  <button class="btn" onclick="openCreate()">Buat Pengajuan</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <div class="top">
+      <button class="back-btn" onclick="closeModal()">&larr; Back</button>
+    </div>
+
+    <h4 id="modalTitle">Buat Pengajuan Permission Leave</h4>
+
+    <div class="modal-grid">
+      <div>Tipe</div>
+      <select id="fType" class="input">
+        <option value="Cuti">Cuti</option>
+        <option value="Izin">Izin</option>
+        <option value="Sakit">Sakit</option>
+      </select>
+
+      <div>Date Start</div>
+      <input type="date" id="fStartDate" class="input">
+
+      <div>Date End</div>
+      <input type="date" id="fEndDate" class="input">
+
+      <div>Description</div>
+      <input type="text" id="fDesc" class="input" placeholder="Alasan ...">
+
+      <div>Durasi</div>
+      <div id="fDuration">0 hari</div>
+
+      <div>Lampiran</div>
+      <input type="file" id="fAttachment" class="input">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="submitForm()">Submit</button>
+      <button class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteForm()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) window.location.replace("index.html");
+
+history.pushState(null, null, location.href);
+window.onpopstate = () => history.go(1);
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const today = new Date();
+let selectedMonth = today.getMonth() + 1;
+const selectedYear = today.getFullYear();
+let editingId = null;
+let editingRequestDate = "";
+let leaveData = [];
+
+const monthSelect = document.getElementById("periodMonth");
+const periodYear = document.getElementById("periodYear");
+const tableBody = document.getElementById("tableBody");
+const tableNote = document.getElementById("tableNote");
+
+document.getElementById("nameText").innerText = user.name || "-";
+document.getElementById("jabatanText").innerText = user.role || "Staff";
+document.getElementById("avatar").innerText = String(user.name || "U").charAt(0).toUpperCase();
+periodYear.innerText = String(selectedYear);
+
+monthNames.forEach((name, index) => {
+  const option = document.createElement("option");
+  option.value = index + 1;
+  option.innerText = name;
+  if (index + 1 === selectedMonth) option.selected = true;
+  monthSelect.appendChild(option);
+});
+
+monthSelect.onchange = () => {
+  selectedMonth = parseInt(monthSelect.value, 10);
+  loadRows();
+};
+
+document.getElementById("fStartDate").addEventListener("input", updateDurationPreview);
+document.getElementById("fEndDate").addEventListener("input", updateDurationPreview);
+
+function render() {
+  const rows = leaveData;
+  tableBody.innerHTML = "";
+  resetSummary();
+
+  rows.forEach((row, idx) => {
+    const duration = calcDayDuration(row.start, row.end);
+    countSummary(row);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td>${row.type}</td>
+      <td>${row.description}</td>
+      <td>${formatLongDate(row.start)}</td>
+      <td>${formatLongDate(row.end)}</td>
+      <td>${duration}</td>
+      <td>${renderAttachment(row.attachment_path)}</td>
+      <td class="${approvalClass(row.approval)}">${row.approval}</td>
+      <td>${renderEdit(row, idx + 1)}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td colspan='9'>Belum ada data permission pada periode ini</td>";
+    tableBody.appendChild(tr);
+  }
+}
+
+function resetSummary() {
+  const ids = [
+    "sumAppliedCuti", "sumAppliedIzin", "sumAppliedSakit",
+    "sumApprovedCuti", "sumApprovedIzin", "sumApprovedSakit",
+    "sumRejectedCuti", "sumRejectedIzin", "sumRejectedSakit",
+    "sumPendingCuti", "sumPendingIzin", "sumPendingSakit"
+  ];
+  ids.forEach((id) => { document.getElementById(id).innerText = "0"; });
+}
+
+function countSummary(row) {
+  inc(`sumApplied${row.type}`);
+
+  if (row.approval === "Disetujui") inc(`sumApproved${row.type}`);
+  if (row.approval === "Ditolak") inc(`sumRejected${row.type}`);
+  if (row.approval === "Belum Disetujui") inc(`sumPending${row.type}`);
+}
+
+function inc(id) {
+  const el = document.getElementById(id);
+  el.innerText = String((parseInt(el.innerText, 10) || 0) + 1);
+}
+
+function renderEdit(row, rowNo) {
+  if (row.approval === "Disetujui") return "&#10004;";
+  if (row.approval === "Ditolak") return "&#10006;";
+  return `<button class="edit-btn" onclick="openEdit('${row.id}')">&#9998;</button>`;
+}
+
+function renderAttachment(attachmentPath) {
+  if (!attachmentPath) return "";
+  const safePath = String(attachmentPath).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  return `<button class="edit-btn" onclick="viewAttachment('${safePath}')">View</button>`;
+}
+
+function viewAttachment(attachmentPath) {
+  if (!attachmentPath) return;
+  const url = `/uploads/${encodeURIComponent(attachmentPath)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function approvalClass(value) {
+  if (value === "Disetujui") return "approved";
+  if (value === "Ditolak") return "rejected";
+  return "pending";
+}
+
+function openCreate() {
+  editingId = null;
+  editingRequestDate = toInputDate(new Date());
+  tableNote.innerText = "";
+  document.getElementById("modalTitle").innerText = "Buat Pengajuan Permission Leave";
+  document.getElementById("deleteBtn").style.display = "none";
+  document.getElementById("fType").value = "Cuti";
+  document.getElementById("fStartDate").value = toInputDate(new Date());
+  document.getElementById("fEndDate").value = toInputDate(new Date());
+  document.getElementById("fDesc").value = "";
+  document.getElementById("fAttachment").value = "";
+  updateDurationPreview();
+  document.getElementById("modal").classList.add("show");
+}
+
+function openEdit(id) {
+  const row = leaveData.find((x) => x.id === id);
+  if (!row) return;
+  editingId = id;
+  editingRequestDate = normalizeDateValue(row.request_date) || toInputDate(new Date());
+  tableNote.innerText = "";
+  document.getElementById("modalTitle").innerText = "Edit Pengajuan Permission Leave";
+  document.getElementById("deleteBtn").style.display = "block";
+  document.getElementById("fType").value = row.type;
+  document.getElementById("fStartDate").value = normalizeDateValue(row.start) || "";
+  document.getElementById("fEndDate").value = normalizeDateValue(row.end) || "";
+  document.getElementById("fDesc").value = row.description;
+  document.getElementById("fAttachment").value = "";
+  updateDurationPreview();
+  document.getElementById("modal").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("show");
+}
+
+function deleteForm() {
+  if (!editingId) return;
+  const ok = confirm("Hapus pengajuan permission leave ini?");
+  if (!ok) return;
+
+  fetch(`/permissions/${editingId}`, { method: "DELETE" })
+    .then(async (r) => {
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.message || "Delete gagal");
+      }
+      closeModal();
+      loadRows();
+    })
+    .catch((e) => {
+      const msg = e.message || "Gagal hapus data";
+      tableNote.innerText = msg;
+      alert(msg);
+    });
+}
+
+function submitForm() {
+  const type = document.getElementById("fType").value;
+  const start = document.getElementById("fStartDate").value;
+  const end = document.getElementById("fEndDate").value;
+  const description = document.getElementById("fDesc").value.trim();
+
+  if (!type || !start || !end || !description) {
+    alert("Lengkapi form dulu");
+    return;
+  }
+
+  const duplicate = leaveData.find((x) => x.start === start && String(x.id) !== String(editingId || ""));
+  if (duplicate) {
+    tableNote.innerText = "Pengajuan permission di tanggal yang sama sudah ada.";
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("user_id", user.id);
+  formData.append("permission_type", type.toLowerCase());
+  formData.append("permission_desc", description);
+  formData.append("permission_date", editingRequestDate || toInputDate(new Date()));
+  formData.append("permission_start", start);
+  formData.append("permission_end", end);
+  formData.append("permission_duration", calcDayDuration(start, end));
+
+  const fileInput = document.getElementById("fAttachment");
+  if (fileInput.files && fileInput.files[0]) {
+    formData.append("attachment", fileInput.files[0]);
+  }
+
+  const isEdit = Boolean(editingId);
+  const url = isEdit ? `/permissions/${editingId}` : "/permissions";
+  const method = isEdit ? "PUT" : "POST";
+
+  fetch(url, { method, body: formData })
+    .then(async (r) => {
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.message || "Submit gagal");
+      }
+      tableNote.innerText = "";
+      closeModal();
+      loadRows();
+    })
+    .catch((e) => {
+      const msg = e.message || "Gagal simpan data";
+      tableNote.innerText = msg;
+      alert(msg);
+    });
+}
+
+function calcDayDuration(start, end) {
+  const s = parseDateAtMidnight(start);
+  const e = parseDateAtMidnight(end);
+  if (!s || !e) return 0;
+  const diff = Math.floor((e - s) / (1000 * 60 * 60 * 24));
+  return Math.max(0, diff) + 1;
+}
+
+function updateDurationPreview() {
+  const start = document.getElementById("fStartDate").value;
+  const end = document.getElementById("fEndDate").value;
+  const value = calcDayDuration(start || toInputDate(new Date()), end || toInputDate(new Date()));
+  document.getElementById("fDuration").innerText = `${value} hari`;
+}
+
+function formatLongDate(value) {
+  const raw = normalizeDateValue(value);
+  if (!raw) return "-";
+  const d = new Date(`${raw}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+  const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(d);
+  const dateText = String(d.getDate()).padStart(2, "0");
+  const month = monthNames[d.getMonth()];
+  const year = String(d.getFullYear());
+  return `${dayName}, ${dateText} ${month} ${year}`;
+}
+
+function normalizeDateValue(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return toInputDate(value);
+  }
+
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+
+  const match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    const y = match[1];
+    const m = String(match[2]).padStart(2, "0");
+    const d = String(match[3]).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  const legacyMatch = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (legacyMatch) {
+    const d = String(legacyMatch[1]).padStart(2, "0");
+    const m = String(legacyMatch[2]).padStart(2, "0");
+    const y = legacyMatch[3];
+    return `${y}-${m}-${d}`;
+  }
+
+  return "";
+}
+
+function parseDateAtMidnight(value) {
+  const normalized = normalizeDateValue(value);
+  if (!normalized) return null;
+  const d = new Date(`${normalized}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function toInputDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function goBack() {
+  window.location.href = "menu.html";
+}
+
+function loadRows() {
+  tableNote.innerText = "Memuat data permission dari database...";
+  const userIdentifier = encodeURIComponent(user.id_number || user.id || "");
+  fetch(`/permissions/${userIdentifier}?month=${selectedMonth}&year=${selectedYear}`)
+    .then(async (r) => {
+      const raw = await r.text();
+      let data = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        data = { message: raw || "Response bukan JSON" };
+      }
+      if (!r.ok) throw new Error(data.message || `HTTP ${r.status}`);
+      return data;
+    })
+    .then((data) => {
+      leaveData = Array.isArray(data.rows) ? data.rows : [];
+      tableNote.innerText = "";
+      render();
+    })
+    .catch((e) => {
+      leaveData = [];
+      tableNote.innerText = `Gagal memuat data permission dari server: ${e.message || "Unknown error"}`;
+      render();
+    });
+}
+
+loadRows();
+</script>
+</body>
+</html>
+

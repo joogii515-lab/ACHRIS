@@ -1,0 +1,203 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+/* khusus tambahan kecil */
+.menu-item.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.menu-spacer {
+  height: 44px;
+}
+
+.footer-note {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: #6d7886;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h3>AC Presensi 🙊</h3>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="profile">
+    <div class="avatar" id="avatar">U</div>
+    <div>
+      <div id="name"></div>
+      <div id="role"></div>
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <div id="menuContainer"></div>
+
+  <!-- LOGOUT -->
+  <button class="logout" onclick="logout()">Logout</button>
+
+  <div class="footer-note">2026 - Developed by L90</div>
+
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+// ======================
+// ðŸ” SESSION CHECK
+// ======================
+const user = JSON.parse(localStorage.getItem("user"));
+
+console.log("USER DATA:", user);
+
+if (!user) {
+  window.location.replace("index.html");
+}
+
+// ======================
+// ðŸš« ANTI BACK
+// ======================
+history.pushState(null,null,location.href);
+window.onpopstate = () => history.go(1);
+
+// ======================
+// ðŸ‘¤ USER INFO
+// ======================
+document.getElementById("name").innerText = user.name;
+document.getElementById("role").innerText = user.role;
+document.getElementById("avatar").innerText = user.name.charAt(0);
+
+// ======================
+// ðŸ“Š LOAD STATUS
+// ======================
+const container = document.getElementById("menuContainer");
+
+fetch(`/presence/status/${user.id_number}`)
+.then(res => res.json())
+.then(data => {
+
+  console.log("STATUS API:", data);
+
+  renderMenu(data.status);
+
+})
+.catch(err => {
+
+  console.error("FETCH ERROR:", err);
+
+  // fallback supaya tetap muncul
+  renderMenu("none");
+});
+
+// ======================
+// ðŸŽ¯ RENDER MENU
+// ======================
+function renderMenu(status){
+
+  console.log("RENDER MENU STATUS:", status);
+
+  container.innerHTML = "";
+
+  // ðŸ”¥ absensi menu
+  let absenMenu = {
+    name: "Check In / Presensi Masuk",
+    link: "check_in.html",
+    disabled: false
+  };
+
+  if (status === "checkin") {
+    absenMenu.name = "Check Out / Presensi Pulang";
+  }
+
+  if (status === "done") {
+    absenMenu.name = "Sudah Absen Hari Ini";
+    absenMenu.disabled = true;
+  }
+
+  let menu = [];
+
+  if (user.role === "leader" || user.role === "admin") {
+    menu = [
+      absenMenu,
+      { name: "My Task", link: "#" },
+      { name: "Permission Leave", link: "permission_leave.html" },
+      { name: "Overtime", link: "overtime.html" },
+      { name: "My Profile", link: "my_profile.html" },
+      { type: "spacer" },
+      { name: "Teamwork", link: "teamwork.html" },
+      { name: "Shift", link: "Shift.html" },
+      { name: "Team Presence", link: "team_presence.html" },
+      { name: "Approvals", link: "approvals.html" }
+    ];
+
+    if (user.role === "admin") {
+      menu.push({ name: "Export BCA", link: "menu_export_BCA.html" });
+      menu.push({ name: "Budgetting", link: "budgetting.html" });
+    }
+  } else {
+    menu = [
+      absenMenu,
+      { name: "My Task", link: "#" },
+      { name: "Permission Leave", link: "permission_leave.html" },
+      { name: "Overtime", link: "overtime.html" },
+      { name: "My Profile", link: "my_profile.html" }
+    ];
+  }
+
+  // ======================
+  // ðŸ§± BUILD UI
+  // ======================
+  menu.forEach(item => {
+
+    if (!item) return;
+    if (item.type === "spacer") {
+      const spacer = document.createElement("div");
+      spacer.className = "menu-spacer";
+      container.appendChild(spacer);
+      return;
+    }
+
+    const el = document.createElement("a");
+    el.href = item.link;
+    el.className = "menu-item";
+    el.innerText = item.name;
+
+    if (item.disabled) {
+      el.classList.add("disabled");
+    }
+
+    container.appendChild(el);
+  });
+
+}
+
+// ======================
+// ðŸ”“ LOGOUT
+// ======================
+function logout() {
+  if (typeof window.appLogout === "function") {
+    window.appLogout();
+    return;
+  }
+  localStorage.removeItem("user");
+  window.location.replace("index.html");
+}
+</script>
+
+</body>
+</html>
+

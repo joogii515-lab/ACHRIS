@@ -1,0 +1,359 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.card.profile-page {
+  max-width: 880px;
+  text-align: left;
+}
+
+.page-title {
+  margin-bottom: 14px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+
+.period-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.salary-box {
+  margin-top: 10px;
+  background: #f1f3f4;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.salary-line {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.formula {
+  font-size: 13px;
+  color: #444;
+  margin-bottom: 8px;
+}
+
+.table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  border-bottom: 1px solid #e8eaed;
+  padding: 8px 6px;
+  text-align: left;
+}
+
+th {
+  background: #f8f9fa;
+}
+
+.status {
+  margin-top: 8px;
+}
+
+@media (max-width: 620px) {
+  .profile-grid,
+  .summary-grid {
+    grid-template-columns: 110px 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="card profile-page">
+  <div class="top">
+    <button class="back-btn" onclick="backToMenu()">&larr; Back</button>
+  </div>
+
+  <h3 class="page-title">My Profile</h3>
+
+  <div class="profile-head">
+    <div class="avatar" id="avatar">U</div>
+    <div>
+      <div id="nameText"></div>
+      <div id="roleText"></div>
+    </div>
+  </div>
+
+  <div class="profile-grid">
+    <div>Nama</div><div id="profileName">-</div>
+    <div>Role</div><div id="profileRole">-</div>
+    <div>Jabatan</div><div id="profileJabatan">-</div>
+    <div>NIP</div><div id="profileNip">-</div>
+  </div>
+
+  <div class="section-title">Pilih periode</div>
+  <div class="period-wrap">
+    <select id="periodMonth" class="input"></select>
+    <div id="periodYear"></div>
+  </div>
+
+  <div class="summary-grid">
+    <div>Total Hari Periode</div><div id="sumTotalHari">0</div>
+    <div>Kehadiran</div><div id="sumKehadiran">0</div>
+    <div>Cuti</div><div id="sumCuti">0</div>
+    <div>Sisa Cuti Tahunan</div><div id="sumSisaCuti">12</div>
+    <div>Izin</div><div id="sumIzin">0</div>
+    <div>Sakit</div><div id="sumSakit">0</div>
+    <div>Libur</div><div id="sumLibur">0</div>
+    <div>Alpha</div><div id="sumAlpha">0</div>
+    <div>Lembur (Hari)</div><div id="sumLemburHari">0</div>
+    <div>Lembur (Jam)</div><div id="sumLemburJam">0</div>
+  </div>
+
+  <div class="salary-box">
+    <div class="salary-line">Base Salary: <strong id="baseSalaryText">Rp4.000.000</strong></div>
+    <div class="formula" id="formulaText"></div>
+    <div class="salary-line">Perkiraan Salary: <strong id="estimatedSalaryText">Rp0</strong></div>
+  </div>
+
+  <div class="section-title">Detil kehadiran</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tgl</th>
+          <th>Hari</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody id="detailBody"></tbody>
+    </table>
+  </div>
+
+  <p class="status" id="statusText"></p>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) {
+  window.location.replace("index.html");
+}
+
+history.pushState(null, null, location.href);
+window.onpopstate = () => history.go(1);
+
+let baseSalary = 0;
+let baseSalaryUsed = 0;
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+const monthSelect = document.getElementById("periodMonth");
+const periodYear = document.getElementById("periodYear");
+const statusText = document.getElementById("statusText");
+const detailBody = document.getElementById("detailBody");
+
+const now = new Date();
+const selectedYear = now.getFullYear();
+let selectedMonth = now.getMonth() + 1;
+
+document.getElementById("periodYear").innerText = String(selectedYear);
+
+monthNames.forEach((name, index) => {
+  const monthValue = index + 1;
+  const option = document.createElement("option");
+  option.value = monthValue;
+  option.innerText = name;
+  if (monthValue === selectedMonth) option.selected = true;
+  monthSelect.appendChild(option);
+});
+
+document.getElementById("nameText").innerText = user.name;
+document.getElementById("roleText").innerText = user.role;
+document.getElementById("avatar").innerText = String(user.name || "U").charAt(0).toUpperCase();
+document.getElementById("baseSalaryText").innerText = formatCurrency(baseSalary);
+
+monthSelect.addEventListener("change", () => {
+  selectedMonth = parseInt(monthSelect.value, 10);
+  loadProfile();
+});
+
+function loadProfile() {
+  statusText.innerText = "Memuat data...";
+
+  Promise.all([
+    fetch(`/profile/${user.id_number}?month=${selectedMonth}&year=${selectedYear}`),
+    fetch(`/payroll/${user.id_number}?month=${selectedMonth}&year=${selectedYear}`)
+  ])
+    .then(async ([profileRes, payrollRes]) => {
+      if (!profileRes.ok) throw new Error("Gagal ambil data profile");
+      const profileData = await profileRes.json();
+      const payrollData = payrollRes.ok ? await payrollRes.json() : null;
+      return { profileData, payrollData };
+    })
+    .then(({ profileData, payrollData }) => {
+      renderProfile(profileData, payrollData);
+      statusText.innerText = "";
+    })
+    .catch(() => {
+      statusText.innerText = "Gagal memuat data profile";
+    });
+}
+
+function renderProfile(data, payrollPayload) {
+  const userData = data.user || {};
+  const summary = data.summary || {};
+  const leave = data.leave || {};
+  const detail = data.detail || [];
+  const totalHariPeriode = Number(detail.length || 0);
+  const payroll = payrollPayload && payrollPayload.payroll ? payrollPayload.payroll : null;
+
+  document.getElementById("profileName").innerText = userData.name || "-";
+  document.getElementById("profileRole").innerText = userData.role_access || "-";
+  document.getElementById("profileJabatan").innerText = userData.jabatan || "-";
+  document.getElementById("profileNip").innerText = userData.id_number || "-";
+  baseSalary = Number((payroll && payroll.base_salary_snapshot) || userData.base_salary || 0);
+  baseSalaryUsed = Number((payroll && payroll.base_salary_used) || baseSalary || 0);
+  if (!Number.isFinite(baseSalary) || baseSalary <= 0) baseSalary = 4000000;
+  if (!Number.isFinite(baseSalaryUsed) || baseSalaryUsed <= 0) baseSalaryUsed = baseSalary;
+  document.getElementById("baseSalaryText").innerText = formatCurrency(baseSalaryUsed);
+
+  const kehadiran = Number(summary.kehadiran || 0);
+  const cuti = Number(summary.cuti || 0);
+  const izin = Number(summary.izin || 0);
+  const sakit = Number(summary.sakit || 0);
+  const liburFromDetail = detail.filter((x) => String(x.base_status || x.status || "").toLowerCase().startsWith("libur")).length;
+  const libur = Number(summary.libur || liburFromDetail || 0);
+  const alpha = Number(summary.alpha || 0);
+  const lemburHari = Number(summary.lembur_hari || 0);
+  const lemburJam = Number(summary.lembur_jam || 0);
+  const leaveRemainingRaw = Number(leave.remaining_days);
+  const leaveRemaining = Number.isFinite(leaveRemainingRaw)
+    ? Math.max(0, leaveRemainingRaw)
+    : Math.max(0, 12 - cuti);
+
+  document.getElementById("sumTotalHari").innerText = totalHariPeriode;
+  document.getElementById("sumKehadiran").innerText = kehadiran;
+  document.getElementById("sumCuti").innerText = cuti;
+  document.getElementById("sumSisaCuti").innerText = String(leaveRemaining);
+  document.getElementById("sumIzin").innerText = izin;
+  document.getElementById("sumSakit").innerText = sakit;
+  document.getElementById("sumLibur").innerText = libur;
+  document.getElementById("sumAlpha").innerText = alpha;
+  document.getElementById("sumLemburHari").innerText = lemburHari;
+  document.getElementById("sumLemburJam").innerText = formatNumber(lemburJam);
+
+  let estimated = 0;
+  if (payroll) {
+    estimated = Number(payroll.gross_salary || 0);
+    document.getElementById("formulaText").innerText =
+      `Sumber payroll DB (${selectedMonth}/${selectedYear}): 75% komponen + 25% allowance, base salary used = ${formatCurrency(baseSalaryUsed)}`;
+  } else {
+    const totalDays = detail.length || 1;
+    const weightedDays = ((kehadiran + cuti + izin + sakit + Number(summary.libur || 0)) * 0.75)
+      + ((kehadiran + cuti + Number(summary.libur || 0)) * 0.25);
+    estimated = Math.round((weightedDays / totalDays) * baseSalaryUsed);
+    document.getElementById("formulaText").innerText =
+      "Payroll periode ini belum tersedia di DB, memakai fallback estimasi lokal.";
+  }
+  document.getElementById("estimatedSalaryText").innerText = formatCurrency(estimated);
+
+  detailBody.innerHTML = "";
+  detail.forEach((item) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${formatDateLabel(item.date)}</td>
+      <td>${item.day}</td>
+      <td>${formatTimeLabel(item.check_in_time)}</td>
+      <td>${formatTimeLabel(item.check_out_time)}</td>
+      <td>${item.status}</td>
+    `;
+    detailBody.appendChild(tr);
+  });
+}
+
+function formatDateLabel(isoDate) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+  const day = d.getDate();
+  const monthLabel = monthNames[d.getMonth()];
+  const year = String(d.getFullYear());
+  return `${day}-${monthLabel}-${year}`;
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 2
+  }).format(Number(value || 0));
+}
+
+function formatTimeLabel(value) {
+  if (!value) return "-";
+  const raw = String(value).trim();
+  const match = raw.match(/(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (match) {
+    const hh = match[1];
+    const mm = match[2];
+    const ss = match[3] || "00";
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime())) {
+    return d.toLocaleTimeString("en-GB", { hour12: false });
+  }
+
+  return raw;
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0
+  }).format(value);
+}
+
+function backToMenu() {
+  window.location.href = "menu.html";
+}
+
+loadProfile();
+</script>
+</body>
+</html>
+

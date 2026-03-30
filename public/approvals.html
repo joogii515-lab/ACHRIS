@@ -1,0 +1,565 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Approvals</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  :root {
+    --blue: #466fbc;
+    --blue-dark: #31579e;
+    --line: #5c82c8;
+    --bg: #f6f7fa;
+  }
+
+  body {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .frame {
+    width: min(1200px, 100%);
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    padding: 10px 12px 14px;
+  }
+
+  .top {
+    margin-bottom: 10px;
+  }
+
+  .title {
+    text-align: center;
+    color: var(--blue-dark);
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+
+  .filters-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 8px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 8px;
+  }
+
+  .pill-label,
+  .pill-value,
+  .pill-metric {
+    min-height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+
+  .pill-label {
+    background: var(--blue);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .pill-value,
+  .pill-metric {
+    background: #fff;
+    color: var(--blue-dark);
+  }
+
+  .pill-value select {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--blue-dark);
+    outline: none;
+    text-align: center;
+  }
+
+  .section-title {
+    text-align: center;
+    color: var(--blue-dark);
+    margin: 8px 0 10px;
+    font-size: 17px;
+  }
+
+  .box {
+    border: 1px solid var(--line);
+    padding: 10px;
+    margin-bottom: 16px;
+    background: #f9fbff;
+  }
+
+  .table-wrap {
+    max-height: 260px;
+    overflow: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px;
+  }
+
+  th, td {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  th {
+    background: var(--blue);
+    color: #fff;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  td {
+    background: #fff;
+    color: var(--blue-dark);
+    text-align: center;
+  }
+
+  .action-btn {
+    border: none;
+    background: #f1f3f4;
+    border-radius: 999px;
+    padding: 5px 10px;
+    cursor: pointer;
+    color: #202124;
+    font-size: 12px;
+  }
+
+  .action-btn:hover {
+    background: #e8eaed;
+  }
+
+  .approval-select {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--blue-dark);
+    text-align: center;
+    outline: none;
+    font-size: 12px;
+  }
+
+  .waiting {
+    color: #b06000;
+    font-weight: 600;
+  }
+
+  .approved {
+    color: #1a73e8;
+    font-weight: 600;
+  }
+
+  .rejected {
+    color: #d93025;
+    font-weight: 600;
+  }
+
+  .note {
+    color: #6d7886;
+    font-size: 12px;
+    text-align: right;
+    margin-top: -8px;
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 920px) {
+    .filters-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="top">
+      <button class="back-btn" onclick="goBack()">&larr; Back</button>
+    </div>
+
+    <h3 class="title">Menu Approval Cuti, Izin, Sakit</h3>
+
+    <div class="filters-grid">
+      <div class="stack">
+        <div class="row">
+          <div class="pill-label">Periode :</div>
+          <div class="pill-value"><select id="periodSelect"></select></div>
+        </div>
+        <div class="row">
+          <div class="pill-label">Area :</div>
+          <div class="pill-value"><select id="areaSelect"></select></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="row">
+          <div class="pill-label">Total Pengajuan</div>
+          <div class="pill-metric" id="leaveTotal">0</div>
+        </div>
+        <div class="row">
+          <div class="pill-label">Waiting Approval</div>
+          <div class="pill-metric" id="leaveWaiting">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama</th>
+              <th>NIP</th>
+              <th>Jabatan</th>
+              <th>Jenis</th>
+              <th>Date</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Keterangan</th>
+              <th>Lampiran</th>
+              <th>Approval</th>
+            </tr>
+          </thead>
+          <tbody id="leaveTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="section-title">Menu Approval Lembur</h3>
+
+    <div class="filters-grid" style="margin-top:6px;">
+      <div></div>
+      <div class="stack">
+        <div class="row">
+          <div class="pill-label">Total Pengajuan</div>
+          <div class="pill-metric" id="overtimeTotal">0</div>
+        </div>
+        <div class="row">
+          <div class="pill-label">Total Jam di Approve</div>
+          <div class="pill-metric" id="overtimeApprovedHours">0 jam</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">Approval aktif sesuai struktur team parent (id_parent)</div>
+
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama</th>
+              <th>NIP</th>
+              <th>Jabatan</th>
+              <th>Date</th>
+              <th>Durasi</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Lampiran</th>
+              <th>Approval</th>
+            </tr>
+          </thead>
+          <tbody id="overtimeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) window.location.replace("index.html");
+
+const approvalLocked = false;
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const today = new Date();
+
+const periodSelect = document.getElementById("periodSelect");
+const areaSelect = document.getElementById("areaSelect");
+const leaveTableBody = document.getElementById("leaveTableBody");
+const overtimeTableBody = document.getElementById("overtimeTableBody");
+
+let leaveRows = [];
+let overtimeRows = [];
+let areas = [];
+
+function goBack() {
+  window.location.href = "menu.html";
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function normalizeDateValue(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const y = value.getFullYear();
+    const m = pad2(value.getMonth() + 1);
+    const d = pad2(value.getDate());
+    return `${y}-${m}-${d}`;
+  }
+
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+
+  const match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    const y = match[1];
+    const m = pad2(match[2]);
+    const d = pad2(match[3]);
+    return `${y}-${m}-${d}`;
+  }
+
+  const legacyMatch = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (legacyMatch) {
+    const d = pad2(legacyMatch[1]);
+    const m = pad2(legacyMatch[2]);
+    const y = legacyMatch[3];
+    return `${y}-${m}-${d}`;
+  }
+
+  return "";
+}
+
+function toDateText(dateValue) {
+  const normalized = normalizeDateValue(dateValue);
+  if (!normalized) return "-";
+
+  const d = new Date(`${normalized}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  const dd = pad2(d.getDate());
+  const mm = monthNames[d.getMonth()];
+  if (!mm) return "-";
+  const yyyy = String(d.getFullYear());
+  return `${dd} ${mm} ${yyyy}`;
+}
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function roleToJob(role) {
+  if (String(role || "").toLowerCase() === "leader") return "Bar Supervisor";
+  return "Bar Captain";
+}
+
+function toDbApproval(statusValue) {
+  const v = String(statusValue || "").toLowerCase();
+  if (v === "disetujui") return "Disetujui";
+  if (v === "ditolak") return "Ditolak";
+  return "Menunggu";
+}
+
+function escapeJs(value) {
+  return String(value || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+function approvalClass(value) {
+  if (value === "Disetujui") return "approved";
+  if (value === "Ditolak") return "rejected";
+  return "waiting";
+}
+
+function fillFilters() {
+  periodSelect.innerHTML = monthNames.map((name, idx) => {
+    const selected = idx === today.getMonth() ? "selected" : "";
+    return `<option value="${idx + 1}" ${selected}>${name}</option>`;
+  }).join("");
+
+  areaSelect.innerHTML = "<option value='all'>Dropdown Area</option>" +
+    areas.map((x) => `<option value="${x.id_area}">${escapeHtml(x.area_name)}</option>`).join("");
+}
+
+function renderLeaveTable() {
+  const filtered = leaveRows;
+
+  leaveTableBody.innerHTML = filtered.map((row, idx) => {
+    const u = row.user || {};
+    const nip = u.id_number || `ID-${u.id || row.id}`;
+    const startValue = row.start || row.permission_start || "";
+    const endValue = row.end || row.permission_end || "";
+
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${escapeHtml(u.name || "(Dummy nama)")}</td>
+      <td>${escapeHtml(nip)}</td>
+      <td>${escapeHtml(u.position || roleToJob(u.role_access))}</td>
+      <td>${escapeHtml(row.jenis)}</td>
+      <td>${escapeHtml(toDateText(row.date))}</td>
+      <td>${escapeHtml(toDateText(startValue))}</td>
+      <td>${escapeHtml(toDateText(endValue))}</td>
+      <td>${escapeHtml(row.ket)}</td>
+      <td><button class="action-btn" onclick="viewAttachment('${escapeJs(row.attachment_path || "")}')">View</button></td>
+      <td class="${approvalClass(row.approval)}">
+        <select class="approval-select" ${approvalLocked ? "disabled" : ""} onchange="updateApproval('leave', '${escapeJs(row.id)}', this.value)">
+          <option value="Menunggu" ${row.approval === "Menunggu" ? "selected" : ""}>Menunggu</option>
+          <option value="Disetujui" ${row.approval === "Disetujui" ? "selected" : ""}>Disetujui</option>
+          <option value="Ditolak" ${row.approval === "Ditolak" ? "selected" : ""}>Ditolak</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join("");
+
+  if (!filtered.length) {
+    leaveTableBody.innerHTML = "<tr><td colspan='11'>Belum ada data pengajuan permission pada periode ini</td></tr>";
+  }
+
+  document.getElementById("leaveTotal").innerText = String(filtered.length);
+  document.getElementById("leaveWaiting").innerText = String(filtered.filter((x) => x.approval === "Menunggu").length);
+}
+
+function renderOvertimeTable() {
+  const filtered = overtimeRows;
+
+  overtimeTableBody.innerHTML = filtered.map((row, idx) => {
+    const u = row.user || {};
+    const nip = u.id_number || `ID-${u.id || row.id}`;
+
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${escapeHtml(u.name || "(Dummy nama)")}</td>
+      <td>${escapeHtml(nip)}</td>
+      <td>${escapeHtml(u.position || roleToJob(u.role_access))}</td>
+      <td>${escapeHtml(toDateText(row.date))}</td>
+      <td>${escapeHtml(`${row.durasi} jam`)}</td>
+      <td>${escapeHtml(row.start)}</td>
+      <td>${escapeHtml(row.end)}</td>
+      <td><button class="action-btn" onclick="viewAttachment('${escapeJs(row.attachment_path || "")}')">View</button></td>
+      <td class="${approvalClass(row.approval)}">
+        <select class="approval-select" ${approvalLocked ? "disabled" : ""} onchange="updateApproval('overtime', '${escapeJs(row.id)}', this.value)">
+          <option value="Menunggu" ${row.approval === "Menunggu" ? "selected" : ""}>Menunggu</option>
+          <option value="Disetujui" ${row.approval === "Disetujui" ? "selected" : ""}>Disetujui</option>
+          <option value="Ditolak" ${row.approval === "Ditolak" ? "selected" : ""}>Ditolak</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join("");
+
+  if (!filtered.length) {
+    overtimeTableBody.innerHTML = "<tr><td colspan='10'>Belum ada data pengajuan overtime pada periode ini</td></tr>";
+  }
+
+  const approvedHours = filtered
+    .filter((x) => x.approval === "Disetujui")
+    .reduce((sum, row) => sum + Number(row.durasi || 0), 0);
+
+  document.getElementById("overtimeTotal").innerText = String(filtered.length);
+  document.getElementById("overtimeApprovedHours").innerText = `${approvedHours} jam`;
+}
+
+function renderAll() {
+  renderLeaveTable();
+  renderOvertimeTable();
+}
+
+async function updateApproval(type, id, value) {
+  const url = type === "leave"
+    ? `/approvals/permissions/${encodeURIComponent(id)}/status`
+    : `/approvals/overtimes/${encodeURIComponent(id)}/status`;
+
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      status: value,
+      action_by: user.id
+    })
+  });
+
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    alert(d.message || "Gagal update approval");
+    await loadAllData();
+    return;
+  }
+
+  const source = type === "leave" ? leaveRows : overtimeRows;
+  const row = source.find((x) => String(x.id) === String(id));
+  if (row) row.approval = toDbApproval(value);
+  renderAll();
+}
+
+function viewAttachment(attachmentPath) {
+  if (!attachmentPath) {
+    alert("Lampiran belum tersedia");
+    return;
+  }
+
+  const url = `/uploads/${encodeURIComponent(attachmentPath)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+async function loadAllData() {
+  const month = Number(periodSelect.value || (today.getMonth() + 1));
+  const areaId = String(areaSelect.value || "all");
+
+  const [leaveRes, overtimeRes] = await Promise.all([
+    fetch(`/approvals/permissions?month=${month}&year=${today.getFullYear()}&area_id=${encodeURIComponent(areaId)}&actor_id=${encodeURIComponent(user.id)}`),
+    fetch(`/approvals/overtimes?month=${month}&year=${today.getFullYear()}&area_id=${encodeURIComponent(areaId)}&actor_id=${encodeURIComponent(user.id)}`)
+  ]);
+
+  const leaveData = await leaveRes.json().catch(() => ({ rows: [] }));
+  const overtimeData = await overtimeRes.json().catch(() => ({ rows: [] }));
+
+  if (!leaveRes.ok || !overtimeRes.ok) {
+    const leaveMsg = leaveData && leaveData.message ? String(leaveData.message) : "";
+    const overtimeMsg = overtimeData && overtimeData.message ? String(overtimeData.message) : "";
+    const msg = leaveMsg || overtimeMsg || "Gagal memuat data approval";
+    alert(msg);
+  }
+
+  leaveRows = Array.isArray(leaveData.rows) ? leaveData.rows : [];
+  overtimeRows = Array.isArray(overtimeData.rows) ? overtimeData.rows : [];
+  renderAll();
+}
+
+async function init() {
+  try {
+    const areasRes = await fetch("/areas");
+    const areasData = await areasRes.json();
+    areas = Array.isArray(areasData) ? areasData : [];
+  } catch (err) {
+    areas = [];
+  }
+
+  fillFilters();
+  await loadAllData();
+}
+
+periodSelect.addEventListener("change", loadAllData);
+areaSelect.addEventListener("change", loadAllData);
+
+init();
+</script>
+</body>
+</html>
+

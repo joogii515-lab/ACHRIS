@@ -1,0 +1,422 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu Teamwork</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  :root {
+    --blue: #466fbc;
+    --blue-dark: #31579e;
+    --panel: #f2f4f8;
+    --line: #5c82c8;
+  }
+
+  body {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .frame {
+    width: min(1100px, 100%);
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    background: #f6f7fa;
+    padding: 10px 12px 14px;
+  }
+
+  .title {
+    text-align: center;
+    color: var(--blue-dark);
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .top {
+    margin-bottom: 10px;
+  }
+
+
+  .head-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .left-filters,
+  .right-metrics {
+    display: grid;
+    gap: 8px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+  }
+
+  .label-box,
+  .value-box,
+  .metric-num,
+  .cell {
+    background: #fff;
+    color: var(--blue-dark);
+    min-height: 34px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .label-box {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .value-box select,
+  .value-box input {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: var(--blue-dark);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .value-box select option {
+    color: #000;
+  }
+
+  .table-shell {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .table-wrap {
+    max-height: 355px;
+    overflow: auto;
+    border: 1px solid transparent;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px;
+  }
+
+  th, td {
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  th {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  td {
+    background: #fff;
+    color: var(--blue-dark);
+    text-align: center;
+  }
+
+  .btn-inline {
+    background: var(--blue);
+    color: #fff;
+    border: 0;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+
+  .support {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .support-box {
+    background: #fff;
+    color: var(--blue-dark);
+    padding: 10px;
+    min-height: 190px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+  }
+
+  .support-box h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    background: var(--blue);
+    color: #fff;
+    padding: 6px 8px;
+  }
+
+  .support-box ul {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .meta-row {
+    margin-top: 8px;
+    color: #31579e;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  @media (max-width: 900px) {
+    .head-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .support {
+      grid-template-columns: 1fr;
+    }
+
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="top">
+      <button class="back-btn" onclick="goBack()">&larr; Back</button>
+    </div>
+
+    <h3 class="title">Menu teamwork</h3>
+
+    <div class="head-grid">
+      <div class="left-filters">
+        <div class="row">
+          <div class="label-box">Divisi :</div>
+          <div class="value-box">
+            <select id="divisionFilter"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="label-box">Area :</div>
+          <div class="value-box">
+            <select id="areaFilter"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-metrics">
+        <div class="row">
+          <div class="label-box">Jumlah/divisi</div>
+          <div class="metric-num" id="divisionCount">0</div>
+        </div>
+        <div class="row">
+          <div class="label-box">Jumlah/area</div>
+          <div class="metric-num" id="areaCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-shell">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama</th>
+              <th>NIP</th>
+              <th>Jabatan</th>
+              <th>Shift</th>
+            </tr>
+          </thead>
+          <tbody id="shiftTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <button class="btn-inline" onclick="openShiftPage()">Set Shift</button>
+
+    <div class="meta-row">
+      Tanggal shift: <input type="date" id="shiftDate" class="input" style="width:180px;display:inline-block;margin-left:6px;">
+    </div>
+
+    <div class="support">
+      <div class="support-box">
+        <h4>Nama Staff :</h4>
+        <ul id="supportStaff"></ul>
+      </div>
+      <div class="support-box">
+        <h4>Divisi :</h4>
+        <ul id="supportDivision"></ul>
+      </div>
+      <div class="support-box">
+        <h4>Work Area :</h4>
+        <ul id="supportArea"></ul>
+      </div>
+    </div>
+  </div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const userLogin = JSON.parse(localStorage.getItem("user"));
+if (!userLogin) {
+  window.location.replace("index.html");
+}
+
+const divisionFilter = document.getElementById("divisionFilter");
+const areaFilter = document.getElementById("areaFilter");
+const shiftTableBody = document.getElementById("shiftTableBody");
+const shiftDate = document.getElementById("shiftDate");
+const divisionCount = document.getElementById("divisionCount");
+const areaCount = document.getElementById("areaCount");
+const supportStaff = document.getElementById("supportStaff");
+
+let users = [];
+let shifts = [];
+let teams = [];
+let areas = [];
+
+function getJakartaToday() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+
+  const map = Object.fromEntries(parts.filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+function fillStaticDropdown(selectEl, items, labelAll, valueKey, labelKey) {
+  selectEl.innerHTML = `<option value="all">${labelAll}</option>`;
+  items.forEach((item) => {
+    selectEl.innerHTML += `<option value="${item[valueKey]}">${item[labelKey]}</option>`;
+  });
+}
+
+function renderSupportData() {
+  document.getElementById("supportDivision").innerHTML = teams.length
+    ? teams.map((x) => `<li>${x.team_name}</li>`).join("")
+    : "<li>Belum ada data divisi</li>";
+  document.getElementById("supportArea").innerHTML = areas.length
+    ? areas.map((x) => `<li>${x.area_name}</li>`).join("")
+    : "<li>Belum ada data area</li>";
+
+  supportStaff.innerHTML = users.length
+    ? users.map((u) => `<li>${u.name} | NIP: ${u.id_number || `ID-${u.id}`}</li>`).join("")
+    : "<li>Belum ada data staff</li>";
+}
+
+function getRoleLabel(role) {
+  if (!role) return "-";
+  const key = String(role).toLowerCase();
+  if (key === "leader") return "Leader";
+  if (key === "staff") return "Staff";
+  return role;
+}
+
+function renderTable() {
+  let no = 1;
+  const selectedDivision = divisionFilter.value;
+  const selectedArea = areaFilter.value;
+
+  const filtered = shifts.filter((row) => {
+    const shiftUser = users.find((u) => String(u.id) === String(row.user_id)) || {};
+    const divisionOk = selectedDivision === "all" || String(shiftUser.id_team || "") === String(selectedDivision);
+    const areaOk = selectedArea === "all" || String(shiftUser.id_area || "") === String(selectedArea);
+
+    return divisionOk && areaOk;
+  });
+
+  shiftTableBody.innerHTML = filtered.length
+    ? filtered.map((row) => {
+        const shiftUser = users.find((u) => String(u.id) === String(row.user_id)) || {};
+        const nip = shiftUser.id_number || `ID-${row.user_id}`;
+        const jabatan = shiftUser.position || getRoleLabel(shiftUser.role_access);
+        const shiftRange = `${String(row.shift_start || "").slice(0, 5)} - ${String(row.shift_end || "").slice(0, 5)}`;
+
+        return `<tr>
+          <td>${no++}</td>
+          <td>${row.name || "-"}</td>
+          <td>${nip}</td>
+          <td>${jabatan}</td>
+          <td>${shiftRange}</td>
+        </tr>`;
+      }).join("")
+    : "<tr><td colspan='5'>Belum ada data shift pada tanggal ini</td></tr>";
+}
+
+async function loadUsers() {
+  const res = await fetch("/users");
+  const data = await res.json();
+  users = Array.isArray(data) ? data : [];
+}
+
+async function loadMasters() {
+  const [teamsRes, areasRes] = await Promise.all([
+    fetch("/teams"),
+    fetch("/areas")
+  ]);
+
+  const teamsData = await teamsRes.json();
+  const areasData = await areasRes.json();
+
+  teams = Array.isArray(teamsData) ? teamsData : [];
+  areas = Array.isArray(areasData) ? areasData : [];
+}
+
+async function loadShifts() {
+  const res = await fetch(`/shift/${shiftDate.value}`);
+  const data = await res.json();
+  shifts = Array.isArray(data) ? data : [];
+  renderTable();
+}
+
+async function initPage() {
+  shiftDate.value = getJakartaToday();
+
+  await loadMasters();
+  fillStaticDropdown(divisionFilter, teams, "Dropdown Divisi", "id_team", "team_name");
+  fillStaticDropdown(areaFilter, areas, "Dropdown Area", "id_area", "area_name");
+  divisionCount.textContent = teams.length;
+  areaCount.textContent = areas.length;
+  await loadUsers();
+  renderSupportData();
+  await loadShifts();
+}
+
+divisionFilter.addEventListener("change", renderTable);
+areaFilter.addEventListener("change", renderTable);
+shiftDate.addEventListener("change", loadShifts);
+
+function goBack() {
+  window.location = "menu.html";
+}
+
+function openShiftPage() {
+  window.location.href = "Shift.html";
+}
+
+initPage().catch((err) => {
+  console.error(err);
+  shiftTableBody.innerHTML = "<tr><td colspan='5'>Gagal memuat data</td></tr>";
+});
+</script>
+</body>
+</html>
+

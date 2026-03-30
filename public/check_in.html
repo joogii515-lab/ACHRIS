@@ -1,0 +1,219 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .capture-frame {
+    margin-top: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 3 / 4;
+  }
+
+  #video, #canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <button class="back-btn" onclick="backToMenu()">&larr; Back</button>
+  </div>
+
+  <h3>Absensi</h3>
+
+  <div class="capture-frame">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+  </div>
+
+  <button class="btn" id="captureBtn" onclick="toggleCapture()">Take Photo</button>
+
+  <button class="btn" id="submitBtn" disabled>Submit / Kirim</button>
+
+  <p id="status" class="status"></p>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) location.replace("index.html");
+
+const userIdentifier = String(
+  user?.id_number || user?.user_id || user?.id_user || user?.id || ""
+).trim();
+
+if (!userIdentifier) {
+  alert("Data user tidak valid, silakan login ulang.");
+  location.replace("index.html");
+}
+
+history.pushState(null, null, location.href);
+window.onpopstate = () => history.go(1);
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const submitBtn = document.getElementById("submitBtn");
+const statusText = document.getElementById("status");
+const captureBtn = document.getElementById("captureBtn");
+
+let photoBlob = null;
+let mode = "checkin";
+let isCaptured = false;
+let cameraReady = false;
+
+navigator.mediaDevices.getUserMedia({ video: true })
+  .then((stream) => {
+    video.srcObject = stream;
+    video.onloadedmetadata = () => {
+      cameraReady = true;
+      video.play().catch(() => {});
+    };
+  })
+  .catch(() => {
+    statusText.innerText = "Kamera tidak bisa diakses";
+  });
+
+fetch(`/presence/status/${encodeURIComponent(userIdentifier)}`)
+  .then((response) => response.json())
+  .then((data) => {
+    if (data.status === "checkin") mode = "checkout";
+    if (data.status === "done") {
+      statusText.innerText = "Anda sudah absen hari ini";
+      submitBtn.disabled = true;
+      captureBtn.disabled = true;
+    } else if (data.status === "checkin") {
+      statusText.innerText = "Mode check-out aktif, ambil foto lalu submit";
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Check Out";
+      captureBtn.style.display = "block";
+      captureBtn.disabled = false;
+      captureBtn.innerText = "Take Photo";
+    }
+  })
+  .catch(() => {
+    statusText.innerText = "Gagal memuat status absensi. Silakan refresh halaman.";
+  });
+
+function takePhoto() {
+  if (!cameraReady || video.readyState < 2) {
+    statusText.innerText = "Kamera belum siap, tunggu sebentar lalu coba lagi";
+    return;
+  }
+
+  canvas.style.display = "block";
+  video.style.display = "none";
+  const ctx = canvas.getContext("2d");
+  const srcW = Number(video.videoWidth) > 0 ? video.videoWidth : 640;
+  const srcH = Number(video.videoHeight) > 0 ? video.videoHeight : 480;
+  const maxW = 900;
+  const scale = srcW > maxW ? (maxW / srcW) : 1;
+  canvas.width = Math.round(srcW * scale);
+  canvas.height = Math.round(srcH * scale);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  canvas.toBlob((blob) => {
+    photoBlob = blob;
+    submitBtn.disabled = false;
+    isCaptured = true;
+    captureBtn.innerText = "Batal";
+    statusText.innerText = "Foto siap, silakan submit atau ambil ulang";
+  }, "image/jpeg", 0.75);
+}
+
+function resetCapture() {
+  photoBlob = null;
+  isCaptured = false;
+  submitBtn.disabled = true;
+  captureBtn.innerText = "Take Photo";
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width || 1, canvas.height || 1);
+  canvas.style.display = "none";
+  video.style.display = "block";
+  statusText.innerText = "Foto dibatalkan";
+}
+
+function toggleCapture() {
+  if (isCaptured) {
+    resetCapture();
+    return;
+  }
+  takePhoto();
+}
+
+submitBtn.onclick = () => {
+  if (!userIdentifier) {
+    alert("Data user tidak valid, silakan login ulang.");
+    location.replace("index.html");
+    return;
+  }
+
+  if (mode === "checkout") {
+    if (!photoBlob) {
+      alert("Ambil foto dulu untuk check-out!");
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("user_id", userIdentifier);
+    fd.append("photo", photoBlob, `checkout_${Date.now()}.jpg`);
+
+    fetch("/checkout", { method: "POST", body: fd })
+      .then(async (r) => {
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          throw new Error(d.message || "Check-out gagal");
+        }
+        alert("Check-out berhasil");
+        window.location = "menu.html";
+      })
+      .catch((e) => {
+        alert(e.message || "Check-out gagal");
+      });
+    return;
+  }
+
+  if (!photoBlob) {
+    alert("Ambil foto dulu!");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const fd = new FormData();
+    fd.append("user_id", userIdentifier);
+    fd.append("latitude", pos.coords.latitude);
+    fd.append("longitude", pos.coords.longitude);
+    fd.append("photo", photoBlob, `checkin_${Date.now()}.jpg`);
+
+    fetch("/absen", { method: "POST", body: fd })
+      .then(async (r) => {
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          throw new Error(d.message || "Check-in gagal");
+        }
+        alert("Check-in berhasil");
+        window.location = "menu.html";
+      })
+      .catch((e) => {
+        alert(e.message || "Check-in gagal");
+      });
+  }, () => {
+    alert("Lokasi GPS tidak tersedia. Aktifkan lokasi lalu coba lagi.");
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+};
+
+function backToMenu() {
+  window.location = "menu.html";
+}
+</script>
+</body>
+</html>
+

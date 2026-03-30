@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Export BCA</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.row {
+  margin-bottom: 12px;
+}
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f5d75;
+  margin-bottom: 6px;
+}
+.input,
+select {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid #dbe2ea;
+  padding: 0 12px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.btn-secondary {
+  background: #ecf1f6;
+  color: #234;
+}
+.note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #6b7585;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <button class="back-btn" onclick="goBack()">&larr; Back</button>
+  </div>
+
+  <div class="header">
+    <h3>Menu Export BCA</h3>
+  </div>
+
+  <div class="row">
+    <div class="label">Urutan Transaction_ID</div>
+    <input id="transactionStart" class="input" type="number" min="0" step="1" value="1">
+  </div>
+
+  <div class="row">
+    <div class="label">PT Induk</div>
+    <select id="ptIndukSelect"></select>
+  </div>
+
+  <div class="row">
+    <div class="label">Area</div>
+    <select id="areaSelect"></select>
+  </div>
+
+  <div class="row">
+    <div class="label">Bulan</div>
+    <select id="monthSelect"></select>
+  </div>
+
+  <div class="row">
+    <div class="label">Tahun</div>
+    <select id="yearSelect"></select>
+  </div>
+
+  <div class="actions">
+    <button id="exportBtn">Export File</button>
+    <button class="btn-secondary" onclick="window.location.href='menu.html'">Kembali</button>
+  </div>
+
+  <div class="note">Format file: CSV (langsung bisa dibuka di Excel).</div>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const loginUser = JSON.parse(localStorage.getItem("user") || "null");
+if (!loginUser) {
+  window.location.replace("index.html");
+}
+
+if (String((loginUser && loginUser.role) || "").toLowerCase() !== "admin") {
+  alert("Akses ditolak. Halaman ini hanya untuk admin.");
+  window.location.replace("menu.html");
+}
+
+const ptIndukSelect = document.getElementById("ptIndukSelect");
+const areaSelect = document.getElementById("areaSelect");
+const monthSelect = document.getElementById("monthSelect");
+const yearSelect = document.getElementById("yearSelect");
+const transactionStartInput = document.getElementById("transactionStart");
+const exportBtn = document.getElementById("exportBtn");
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;");
+}
+
+function pad2(v) {
+  return String(v).padStart(2, "0");
+}
+
+function monthName(m) {
+  const names = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  return names[Math.max(1, Math.min(12, Number(m))) - 1];
+}
+
+function buildPeriodLabel(year, month) {
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const prevYear = month === 1 ? (year - 1) : year;
+  return `${monthName(month)} ${year} (Cut Off 16 ${monthName(prevMonth)} ${prevYear} - 15 ${monthName(month)} ${year})`;
+}
+
+function fillPeriodOptions() {
+  const MIN_PERIOD_YEAR = 2025;
+  const nowYear = new Date().getFullYear();
+
+  monthSelect.innerHTML = `
+    <option value="1">Januari</option>
+    <option value="2">Februari</option>
+    <option value="3">Maret</option>
+    <option value="4">April</option>
+    <option value="5">Mei</option>
+    <option value="6">Juni</option>
+    <option value="7">Juli</option>
+    <option value="8">Agustus</option>
+    <option value="9">September</option>
+    <option value="10">Oktober</option>
+    <option value="11">November</option>
+    <option value="12">Desember</option>
+  `;
+
+  const yearOptions = [];
+  const startYear = Math.max(MIN_PERIOD_YEAR, nowYear - 5);
+  for (let y = nowYear + 1; y >= startYear; y -= 1) {
+    yearOptions.push(`<option value="${y}">${y}</option>`);
+  }
+  yearSelect.innerHTML = yearOptions.join("");
+
+  const nowMonth = new Date().getMonth() + 1;
+  monthSelect.value = String(nowMonth);
+  yearSelect.value = String(nowYear);
+}
+
+async function loadOptions() {
+  const res = await fetch("/export/bca/options");
+  if (!res.ok) {
+    throw new Error("Gagal memuat opsi export");
+  }
+  const data = await res.json();
+
+  const ptOptions = ["<option value=\"\">Semua PT Induk</option>"];
+  (data.pt_induk || []).forEach((pt) => {
+    ptOptions.push(`<option value="${escapeHtml(pt)}">${escapeHtml(pt)}</option>`);
+  });
+  ptIndukSelect.innerHTML = ptOptions.join("");
+
+  const areaOptions = ["<option value=\"all\">Semua Area</option>"];
+  (data.areas || []).forEach((a) => {
+    areaOptions.push(`<option value="${escapeHtml(a.id_area)}">${escapeHtml(a.area_name)}</option>`);
+  });
+  areaSelect.innerHTML = areaOptions.join("");
+}
+
+async function doExport() {
+  const transactionStart = parseInt(transactionStartInput.value, 10);
+  if (!Number.isFinite(transactionStart) || transactionStart < 0) {
+    alert("Urutan Transaction_ID harus angka >= 0");
+    return;
+  }
+
+  const year = parseInt(String(yearSelect.value || ""), 10);
+  const month = parseInt(String(monthSelect.value || ""), 10);
+  if (!year || !month) {
+    alert("Periode belum valid");
+    return;
+  }
+
+  const qs = new URLSearchParams({
+    transaction_start: String(transactionStart),
+    pt_induk: String(ptIndukSelect.value || ""),
+    area_id: String(areaSelect.value || "all"),
+    month: String(month),
+    year: String(year)
+  });
+
+  exportBtn.disabled = true;
+  exportBtn.textContent = "Generating...";
+  try {
+    const res = await fetch(`/export/bca?${qs.toString()}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || "Export gagal");
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `BCA_PAYROLL_${year}_${pad2(month)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(err.message || "Export gagal");
+  } finally {
+    exportBtn.disabled = false;
+    exportBtn.textContent = "Export File";
+  }
+}
+
+exportBtn.addEventListener("click", doExport);
+
+(async function init() {
+  fillPeriodOptions();
+  try {
+    await loadOptions();
+  } catch (e) {
+    alert("Gagal memuat filter PT/Area");
+    console.error(e);
+  }
+})();
+
+function goBack() {
+  window.location.href = "menu.html";
+}
+</script>
+</body>
+</html>

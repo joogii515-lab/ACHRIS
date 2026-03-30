@@ -1,0 +1,513 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overtime</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.card.page {
+  max-width: 980px;
+  text-align: left;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+
+.period-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.inline-note {
+  margin: 8px 0 10px;
+  font-size: 13px;
+  color: #b06000;
+  min-height: 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  border-bottom: 1px solid #e8eaed;
+  padding: 8px 6px;
+  text-align: left;
+}
+
+th {
+  background: #f8f9fa;
+}
+
+.edit-btn {
+  border: none;
+  background: #f1f3f4;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.approved { color: #1a73e8; font-weight: 600; }
+.rejected { color: #d93025; font-weight: 600; }
+.pending { color: #b06000; font-weight: 600; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-card {
+  background: #fff;
+  width: 100%;
+  max-width: 520px;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-danger {
+  margin-top: 10px;
+  padding: 10px;
+  width: 100%;
+  border: none;
+  border-radius: 20px;
+  background: #d93025;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-danger:active {
+  transform: translateY(1px) scale(0.99);
+  opacity: 0.92;
+}
+</style>
+</head>
+<body>
+<div class="card page">
+  <div class="top">
+    <button class="back-btn" onclick="goBack()">&larr; Back</button>
+  </div>
+
+  <h3>Pengajuan Overtime</h3>
+
+  <div class="profile-head">
+    <div class="avatar" id="avatar">U</div>
+    <div>
+      <div id="nameText">-</div>
+      <div id="jabatanText">-</div>
+    </div>
+  </div>
+
+  <div class="section-title">Pilih periode</div>
+  <div class="period-wrap">
+    <select id="periodMonth" class="input"></select>
+    <div id="periodYear"></div>
+  </div>
+
+  <div class="summary-grid">
+    <div>Total overtime diajukan</div><div><strong id="sumApplied">0</strong> jam</div>
+    <div>Disetujui</div><div><strong id="sumApproved">0</strong> jam</div>
+    <div>Ditolak</div><div><strong id="sumRejected">0</strong> jam</div>
+  </div>
+
+  <div class="section-title">List Pengajuan</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Hari, Tgl</th>
+          <th>Deskripsi</th>
+          <th>Start</th>
+          <th>End</th>
+          <th>Durasi</th>
+          <th>Persetujuan</th>
+          <th>Edit</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div id="tableNote" class="inline-note"></div>
+
+  <button class="btn" onclick="openCreate()">Buat Pengajuan</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <div class="top">
+      <button class="back-btn" onclick="closeModal()">&larr; Back</button>
+    </div>
+
+    <h4 id="modalTitle">Buat Pengajuan Overtime</h4>
+
+    <div class="modal-grid">
+      <div>Date</div>
+      <input type="date" id="fDate" class="input">
+
+      <div>Description</div>
+      <input type="text" id="fDesc" class="input" placeholder="Lembur ...">
+
+      <div>Start</div>
+      <input type="time" id="fStart" class="input">
+
+      <div>End</div>
+      <input type="time" id="fEnd" class="input">
+
+      <div>Durasi</div>
+      <div id="fDuration">0 jam</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="submitForm()">Submit</button>
+      <button class="btn-danger" id="deleteBtn" style="display:none;" onclick="deleteForm()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/session-guard.js"></script>
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+if (!user) window.location.replace("index.html");
+
+history.pushState(null, null, location.href);
+window.onpopstate = () => history.go(1);
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const today = new Date();
+let selectedMonth = today.getMonth() + 1;
+const selectedYear = today.getFullYear();
+let editingId = null;
+let overtimeData = [];
+
+const monthSelect = document.getElementById("periodMonth");
+const periodYear = document.getElementById("periodYear");
+const tableBody = document.getElementById("tableBody");
+const tableNote = document.getElementById("tableNote");
+
+document.getElementById("nameText").innerText = user.name || "-";
+document.getElementById("jabatanText").innerText = user.role || "Staff";
+document.getElementById("avatar").innerText = String(user.name || "U").charAt(0).toUpperCase();
+periodYear.innerText = String(selectedYear);
+
+monthNames.forEach((name, index) => {
+  const option = document.createElement("option");
+  option.value = index + 1;
+  option.innerText = name;
+  if (index + 1 === selectedMonth) option.selected = true;
+  monthSelect.appendChild(option);
+});
+
+monthSelect.onchange = () => {
+  selectedMonth = parseInt(monthSelect.value, 10);
+  loadRows();
+};
+
+document.getElementById("fStart").addEventListener("input", updateDurationPreview);
+document.getElementById("fEnd").addEventListener("input", updateDurationPreview);
+
+function render() {
+  const rows = overtimeData;
+  tableBody.innerHTML = "";
+
+  let applied = 0;
+  let approved = 0;
+  let rejected = 0;
+
+  rows.forEach((row, idx) => {
+    const duration = calcDurationHour(row.start, row.end);
+    applied += duration;
+    if (row.approval === "Disetujui") approved += duration;
+    if (row.approval === "Ditolak") rejected += duration;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td>${formatLongDate(row.date)}</td>
+      <td>${row.description}</td>
+      <td>${row.start}</td>
+      <td>${row.end}</td>
+      <td>${duration}</td>
+      <td class="${approvalClass(row.approval)}">${row.approval}</td>
+      <td>${renderEdit(row)}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td colspan='8'>Belum ada data overtime pada periode ini</td>";
+    tableBody.appendChild(tr);
+  }
+
+  document.getElementById("sumApplied").innerText = applied;
+  document.getElementById("sumApproved").innerText = approved;
+  document.getElementById("sumRejected").innerText = rejected;
+}
+
+function renderEdit(row) {
+  if (row.approval === "Disetujui") return "&#10004;";
+  if (row.approval === "Ditolak") return "&#10006;";
+  return `<button class="edit-btn" onclick="openEdit('${row.id}')">&#9998;</button>`;
+}
+
+function approvalClass(value) {
+  if (value === "Disetujui") return "approved";
+  if (value === "Ditolak") return "rejected";
+  return "pending";
+}
+
+function openCreate() {
+  editingId = null;
+  tableNote.innerText = "";
+  document.getElementById("modalTitle").innerText = "Buat Pengajuan Overtime";
+  document.getElementById("deleteBtn").style.display = "none";
+  document.getElementById("fDate").value = toInputDate(new Date());
+  document.getElementById("fDesc").value = "";
+  document.getElementById("fStart").value = "18:00";
+  document.getElementById("fEnd").value = "20:00";
+  updateDurationPreview();
+  document.getElementById("modal").classList.add("show");
+}
+
+function openEdit(id) {
+  const row = overtimeData.find((x) => x.id === id);
+  if (!row) return;
+  editingId = id;
+  tableNote.innerText = "";
+  document.getElementById("modalTitle").innerText = "Edit Pengajuan Overtime";
+  document.getElementById("deleteBtn").style.display = "block";
+  document.getElementById("fDate").value = normalizeDateValue(row.date) || "";
+  document.getElementById("fDesc").value = row.description;
+  document.getElementById("fStart").value = row.start;
+  document.getElementById("fEnd").value = row.end;
+  updateDurationPreview();
+  document.getElementById("modal").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("show");
+}
+
+function deleteForm() {
+  if (!editingId) return;
+  const ok = confirm("Hapus pengajuan overtime ini?");
+  if (!ok) return;
+
+  fetch(`/overtimes/${editingId}`, { method: "DELETE" })
+    .then(async (r) => {
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.message || "Delete gagal");
+      }
+      closeModal();
+      loadRows();
+    })
+    .catch((e) => alert(e.message || "Gagal hapus overtime"));
+}
+
+function submitForm() {
+  const date = document.getElementById("fDate").value;
+  const description = document.getElementById("fDesc").value.trim();
+  const start = document.getElementById("fStart").value;
+  const end = document.getElementById("fEnd").value;
+
+  if (!date || !description || !start || !end) {
+    alert("Lengkapi form dulu");
+    return;
+  }
+
+  const duplicate = overtimeData.find((x) => x.date === date && String(x.id) !== String(editingId || ""));
+  if (duplicate) {
+    tableNote.innerText = "Pengajuan overtime di tanggal yang sama sudah ada.";
+    return;
+  }
+
+  const payload = {
+    user_id: user.id,
+    overtime_date: date,
+    overtime_desc: description,
+    overtime_start: `${start}:00`,
+    overtime_end: `${end}:00`,
+    overtime_duration: calcDurationHour(start, end)
+  };
+
+  const isEdit = Boolean(editingId);
+  const url = isEdit ? `/overtimes/${editingId}` : "/overtimes";
+  const method = isEdit ? "PUT" : "POST";
+
+  fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+    .then(async (r) => {
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.message || "Submit gagal");
+      }
+      tableNote.innerText = "";
+      closeModal();
+      loadRows();
+    })
+    .catch((e) => {
+      const msg = e.message || "Gagal simpan overtime";
+      tableNote.innerText = msg;
+      alert(msg);
+    });
+}
+
+function updateDurationPreview() {
+  const start = document.getElementById("fStart").value;
+  const end = document.getElementById("fEnd").value;
+  const value = calcDurationHour(start, end);
+  document.getElementById("fDuration").innerText = `${value} jam`;
+}
+
+function calcDurationHour(start, end) {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const startMin = (sh * 60) + sm;
+  const endMin = (eh * 60) + em;
+  const diffMin = Math.max(0, endMin - startMin);
+  return Math.round((diffMin / 60) * 100) / 100;
+}
+
+function formatLongDate(value) {
+  const raw = normalizeDateValue(value);
+  if (!raw) return "-";
+
+  const d = new Date(`${raw}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(d);
+  const dateText = String(d.getDate()).padStart(2, "0");
+  const month = monthNames[d.getMonth()];
+  const year = String(d.getFullYear());
+  return `${dayName}, ${dateText} ${month} ${year}`;
+}
+
+function normalizeDateValue(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return toInputDate(value);
+  }
+
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+
+  const match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    const y = match[1];
+    const m = String(match[2]).padStart(2, "0");
+    const d = String(match[3]).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  const legacyMatch = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (legacyMatch) {
+    const d = String(legacyMatch[1]).padStart(2, "0");
+    const m = String(legacyMatch[2]).padStart(2, "0");
+    const y = legacyMatch[3];
+    return `${y}-${m}-${d}`;
+  }
+
+  return "";
+}
+
+function toInputDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function goBack() {
+  window.location.href = "menu.html";
+}
+
+function loadRows() {
+  tableNote.innerText = "Memuat data overtime dari database...";
+  const userIdentifier = encodeURIComponent(user.id_number || user.id || "");
+  fetch(`/overtimes/${userIdentifier}?month=${selectedMonth}&year=${selectedYear}`)
+    .then(async (r) => {
+      const raw = await r.text();
+      let data = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        data = { message: raw || "Response bukan JSON" };
+      }
+
+      if (!r.ok) {
+        throw new Error(data.message || `HTTP ${r.status}`);
+      }
+
+      return data;
+    })
+    .then((data) => {
+      overtimeData = Array.isArray(data.rows) ? data.rows : [];
+      tableNote.innerText = "";
+      render();
+    })
+    .catch((e) => {
+      overtimeData = [];
+      tableNote.innerText = `Gagal memuat data overtime dari server: ${e.message || "Unknown error"}`;
+      render();
+    });
+}
+
+loadRows();
+</script>
+</body>
+</html>
+

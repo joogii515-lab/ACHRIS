@@ -1,0 +1,159 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI';
+}
+
+/* BODY */
+body {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg,#e4eaf5,#cbd7eb);
+}
+
+/* CARD */
+.card {
+  background: white;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+/* HEADER */
+.header {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+/* PROFILE */
+.profile {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: #1a73e8;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-right: 10px;
+  font-weight: bold;
+}
+
+/* MENU */
+.menu-item {
+  display: block;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #f1f3f4;
+  border-radius: 8px;
+  text-decoration: none;
+  color: black;
+}
+
+.menu-item:hover {
+  background: #e8eaed;
+}
+
+/* BUTTON */
+.btn {
+  margin-top: 10px;
+  padding: 10px;
+  width: 100%;
+  border: none;
+  border-radius: 20px;
+  background: #1a73e8;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.08s ease;
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.99);
+  opacity: 0.92;
+}
+
+/* VIDEO & CANVAS */
+video, canvas {
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+/* BACK BUTTON */
+.top {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+
+.back-btn {
+  border: none;
+  background: transparent;
+  color: #1a73e8;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.08s ease, opacity 0.08s ease;
+}
+
+.back-btn:active {
+  transform: translateY(1px);
+  opacity: 0.8;
+}
+
+/* STATUS */
+.status {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+/* INPUT */
+.input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #1a73e8;
+}
+
+/* LOGOUT BUTTON */
+.logout {
+  margin-top: 15px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 20px;
+  background: #d93025; /* merah */
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* HOVER EFFECT */
+.logout:hover {
+  background: #b1271b;
+}
+
+.menu-item.disabled {
+  opacity: 0.5;
+}
